@@ -511,7 +511,7 @@ export const PurchaseReturnDetailsModal = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-text-muted">Eligible Fresh Items:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-bold text-primary">
                   {freshItems.length} {freshItems.length === 1 ? "item" : "items"} ({totalFreshQty} units)
                 </span>
               </div>
