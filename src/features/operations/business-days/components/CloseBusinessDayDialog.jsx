@@ -227,7 +227,10 @@ export const CloseBusinessDayDialog = ({ isOpen, onClose, businessDay }) => {
   const rawShifts = bd.shifts || [];
   const shiftSummaries = bd.shiftSummaries || [];
   const shifts = rawShifts.map((shift, idx) => {
-    const sSummary = shiftSummaries.find((s) => s.shiftId === shift._id) || {};
+    const sSummary =
+      shiftSummaries.find(
+        (s) => String(s.shiftId || s._id) === String(shift._id),
+      ) || {};
     const cashier =
       shift.openedBy?.fullName ||
       shift.openedBy?.name ||
@@ -314,7 +317,10 @@ export const CloseBusinessDayDialog = ({ isOpen, onClose, businessDay }) => {
     Number(bd.otherCashOutTotal) ||
     shifts.reduce((acc, s) => acc + Number(s.otherCashOutTotal || 0), 0);
   const hasOperationalCash =
-    cashExpenseTotal > 0 || cashPurchaseTotal > 0 || otherCashInTotal > 0 || otherCashOutTotal > 0;
+    cashExpenseTotal > 0 ||
+    cashPurchaseTotal > 0 ||
+    otherCashInTotal > 0 ||
+    otherCashOutTotal > 0;
 
   const upiBankSummary = bd.upiBankSummary || [];
   const totalSettlementUpiAmount =

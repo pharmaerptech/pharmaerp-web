@@ -12,6 +12,7 @@ export const EXPENSE_PAYMENT_STATUS = {
 
 export const EXPENSE_PAYMENT_SOURCE_TYPE = {
   CASH_COUNTER: "CASH_COUNTER",
+  COMPANY_CASH: "COMPANY_CASH",
   BANK_ACCOUNT: "BANK_ACCOUNT",
 };
 
@@ -70,6 +71,7 @@ export const EXPENSE_PAYMENT_STATUS_OPTIONS = [
 
 export const EXPENSE_SOURCE_FILTER_OPTIONS = [
   { value: "all", label: "All Sources" },
+  { value: "COMPANY_CASH", label: "Company Cash (HQ)" },
   { value: "CASH_COUNTER", label: "Cash Counter" },
   { value: "BANK_ACCOUNT", label: "Bank Account" },
 ];
@@ -106,6 +108,10 @@ export const EXPENSE_CATEGORY_KIND_OPTIONS = [
   { value: "TAX_FEE", label: "Licenses & Fees" },
   { value: "BANK_CHARGE", label: "Bank Charges" },
 ];
+
+export const EXPENSE_CATEGORY_FORM_KIND_OPTIONS = EXPENSE_CATEGORY_KIND_OPTIONS.filter(
+  (o) => o.value !== "SALARY"
+);
 
 export const EXPENSE_ICON_OPTIONS = [
   { value: "receipt", label: "Receipt" },

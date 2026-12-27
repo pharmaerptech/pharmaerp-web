@@ -61,14 +61,18 @@ import marketplaceProductRoutes from "@/features/marketplace/products/routes/mar
 import customerRoutes from "@/features/parties/customers/routes/customerRoutes";
 import supplierRoutes from "@/features/parties/suppliers/routes/supplierRoutes";
 import doctorRoutes from "@/features/doctors/routes/doctorRoutes";
+import employeeRoutes from "@/features/employees/routes/employeeRoutes";
 import journalVoucherRoutes from "@/features/finance/journal-vouchers/routes/journalVoucherRoutes";
 import expenseRoutes from "@/features/finance/expenses/routes/expenseRoutes";
+import salaryRoutes from "@/features/finance/salaries/routes/salaryRoutes";
 import fundTransferRoutes from "@/features/finance/treasury/fund-transfers/routes/fundTransferRoutes";
 import cashExchangeRoutes from "@/features/finance/treasury/cash-management/exchange-cash/routes/cashExchangeRoutes";
 import chequeRoutes from "@/features/finance/treasury/cheque-management/routes/chequeRoutes";
 import bankDepositSlipRoutes from "@/features/finance/treasury/bank-deposit-slips/routes/bankDepositSlipRoutes";
 import bankAccountRoutes from "@/features/finance/treasury/bank-management/bank-accounts/routes/bankAccountRoutes";
 import branchCashRoutes from "@/features/finance/treasury/cash-management/branch-cash/routes/branchCashRoutes";
+import companyCashRoutes from "@/features/finance/treasury/cash-management/company-cash/routes/companyCashRoutes";
+import companyCashTransferSlipRoutes from "@/features/finance/treasury/company-cash-transfer-slips/routes/companyCashTransferSlipRoutes";
 
 import paymentQrRoutes from "@/features/finance/treasury/payment-qr/routes/paymentQrRoutes";
 import bankTransactionRoutes from "@/features/finance/treasury/bank-management/bank-transactions/routes/bankTransactionRoutes";
@@ -437,6 +441,7 @@ export const router = createBrowserRouter([
                   })),
 
                   // Corporate Treasury & Bank Management
+                  ...guardRouteList(companyCashRoutes, "company-cash"),
                   ...guardRouteList(bankAccountRoutes, "bank-account"),
                   ...guardRouteList(fundTransferRoutes, "fund-transfer"),
                   ...guardRouteList(chequeRoutes, "cheque"),
@@ -508,10 +513,11 @@ export const router = createBrowserRouter([
                   />
                 ),
                 children: [
-                  // Products, Customers & Clinical References
+                  // Products, Customers, Staff & Clinical References
                   ...guardRouteList(workspaceProductRoutes, "product"),
                   ...guardRouteList(customerRoutes, "customer"),
                   ...guardRouteList(doctorRoutes, "doctor"),
+                  ...guardRouteList(employeeRoutes, "employee"),
 
                   // Reports Hub (Business & Store View)
                   {
@@ -539,11 +545,13 @@ export const router = createBrowserRouter([
                     ),
                   },
 
-                  // Branch Cash & Counter Payments
+                  // Branch Cash, Transfers & Counter Payments
                   ...guardRouteList(branchCashRoutes, "branch-cash"),
                   ...guardRouteList(bankDepositSlipRoutes, "bank-deposit-slip"),
                   ...guardRouteList(cashExchangeRoutes, "cash-exchange"),
                   ...guardRouteList(paymentQrRoutes, "payment-qr"),
+                  ...guardRouteList(expenseRoutes, "expense"),
+                  ...guardRouteList(salaryRoutes, "salary"),
                   ...cashTransactionRoutes.map((route) => ({
                     ...route,
                     element: (
@@ -552,9 +560,6 @@ export const router = createBrowserRouter([
                       </PermissionGuard>
                     ),
                   })),
-
-                  // Expenses (Business HQ & Store Counter)
-                  ...guardRouteList(expenseRoutes, "expense"),
 
                   // Inventory & Stock
                   {
@@ -652,7 +657,7 @@ export const router = createBrowserRouter([
                 ],
               },
 
-              // ── Store Level Only Routes (Daily Counter — Requires active branch selection) ──
+              // ── Store Level Only Routes (Branch Scope — Requires active branch selection) ──
               {
                 element: <ActiveBranchGuard />,
                 children: [
@@ -668,6 +673,9 @@ export const router = createBrowserRouter([
                         path: "/branch/operations",
                         element: <Navigate to={ROUTES.STORE_DASHBOARD} replace />,
                       },
+
+                      // Branch → Company Cash Slips (Strictly Store scope: active branch sends directly to HQ)
+                      ...guardRouteList(companyCashTransferSlipRoutes, "company-cash-transfer"),
 
                       // Marketplace Orders & Catalog
                       ...guardRouteList(

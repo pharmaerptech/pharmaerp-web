@@ -98,14 +98,16 @@ export const ExpensesMobilePage = ({
         >
           Record Expense
         </UIButton>
-        <UIButton
-          variant="outline"
-          size="sm"
-          startIcon={<BookOpen className="size-3.5" />}
-          onClick={onLedger}
-        >
-          Expense Ledger
-        </UIButton>
+        {isBusinessLevel && (
+          <UIButton
+            variant="outline"
+            size="sm"
+            startIcon={<BookOpen className="size-3.5" />}
+            onClick={onLedger}
+          >
+            General Ledger
+          </UIButton>
+        )}
         {isBusinessLevel && (
           <UIButton
             variant="outline"
@@ -122,7 +124,7 @@ export const ExpensesMobilePage = ({
       {!isLoading && expenses.length === 0 ? (
         <UIEmptyState
           title="No expenses found"
-          description="Record store rent, staff salary, electricity, or counter expenses."
+          description="Record store rent, electricity, utility, or counter expenses."
           actionLabel="Record Expense"
           onAction={onCreate}
         />

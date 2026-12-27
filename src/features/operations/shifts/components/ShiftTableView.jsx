@@ -174,9 +174,7 @@ export const ShiftTableView = ({
             const advanceSalesAmount = Number(shift.advanceSalesTotal || 0);
 
             const expectedCashAmount =
-              shift.expectedClosingCashAmount !== undefined &&
-              shift.expectedClosingCashAmount !== null &&
-              shift.expectedClosingCashAmount > 0
+              shift.expectedClosingCashAmount != null
                 ? Number(shift.expectedClosingCashAmount)
                 : openingFloatAmount + cashSalesAmount + advanceCashAmount + creditCashAmount + depositsAmount - withdrawalsAmount;
             const expectedCash = formatCurrency(expectedCashAmount);

@@ -1,15 +1,13 @@
-import React from "react";
+import { Navigate } from "react-router-dom";
 import { ROUTES } from "@/constants";
 import {
   ExpensesPage,
-  CreateExpensePage,
   EditExpensePage,
   ExpenseDetailsPage,
   ExpenseCategoriesPage,
-  ExpenseLedgerPage,
 } from "../pages";
 
-// Static routes (/create, /categories, /ledger) MUST precede /:expenseId
+// Static routes (/create, /categories) MUST precede /:expenseId
 const expenseRoutes = [
   {
     path: ROUTES.EXPENSES,
@@ -17,15 +15,11 @@ const expenseRoutes = [
   },
   {
     path: ROUTES.EXPENSE_CREATE,
-    element: <CreateExpensePage />,
+    element: <Navigate to={`${ROUTES.EXPENSES}?record=1`} replace />,
   },
   {
     path: ROUTES.EXPENSE_CATEGORIES,
     element: <ExpenseCategoriesPage />,
-  },
-  {
-    path: ROUTES.EXPENSE_LEDGER,
-    element: <ExpenseLedgerPage />,
   },
   {
     path: ROUTES.EXPENSE_DETAILS(),

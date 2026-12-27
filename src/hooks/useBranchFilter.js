@@ -4,6 +4,12 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigationPipeline, PIPELINE_LEVELS } from "@/contexts/NavigationPipelineContext";
 import useBranch from "@/features/branch/hooks/useBranch";
 import useCompany from "@/features/company/hooks/useCompany";
+import { API_STATUS } from "@/constants";
+
+const getBranchCompanyId = (branch) => {
+  const raw = branch?.companyId?._id || branch?.companyId || "";
+  return raw ? String(raw) : "";
+};
 
 /**
  * Hook to manage multi-branch filtering at Business level,
@@ -12,43 +18,89 @@ import useCompany from "@/features/company/hooks/useCompany";
 export const useBranchFilter = (defaultBranchId = "all") => {
   const { currentLevel } = useNavigationPipeline();
   const { currentCompany, companies = [] } = useCompany();
-  const { branches = [], getCompanyBranches } = useBranch();
+  const {
+    branches = [],
+    workspaceBranches = [],
+    getCompanyBranches,
+    getWorkspaceBranches,
+    getCompanyBranchesStatus,
+    getWorkspaceBranchesStatus,
+  } = useBranch();
   const [selectedBranchId, setSelectedBranchId] = useState(defaultBranchId);
-  const fetchedCompanyIdRef = useRef(null);
+  const lastFetchedScopeRef = useRef(null);
+  const prevCompanyIdRef = useRef(undefined);
 
   const isBusinessLevel =
     currentLevel === PIPELINE_LEVELS.BUSINESS || currentLevel === "business";
   const effectiveCompanyId =
     currentCompany?._id || (companies?.length === 1 ? companies[0]?._id : null);
 
-  // Strictly keep branches connected to the active company (guard against workspace-wide Redux list)
-  const companyBranches = useMemo(() => {
-    if (!effectiveCompanyId) return branches || [];
-    return (branches || []).filter((b) => {
-      const bCompanyId =
-        typeof b?.companyId === "object" ? b.companyId?._id : b?.companyId;
-      return !bCompanyId || String(bCompanyId) === String(effectiveCompanyId);
-    });
-  }, [branches, effectiveCompanyId]);
+  // Filter branches strictly to the active company so stale branches from an old company never leak
+  const scopedBranches = useMemo(() => {
+    if (effectiveCompanyId) {
+      const targetId = String(effectiveCompanyId);
+      const seen = new Set();
+      const filtered = [];
+      for (const b of [...(branches || []), ...(workspaceBranches || [])]) {
+        const bid = String(b?._id || b?.id || "");
+        if (!bid || seen.has(bid)) continue;
+        const bc = getBranchCompanyId(b);
+        if (!bc || bc === targetId) {
+          seen.add(bid);
+          filtered.push(b);
+        }
+      }
+      return filtered;
+    }
+    return workspaceBranches?.length > 0 ? workspaceBranches : branches || [];
+  }, [effectiveCompanyId, branches, workspaceBranches]);
 
-  // Re-fetch branches whenever the active company changes or companyBranches is empty
+  // Reset selected branch filter when switching between companies
   useEffect(() => {
-    if (!isBusinessLevel || !effectiveCompanyId || typeof getCompanyBranches !== "function") return;
+    const normalizedId = effectiveCompanyId ? String(effectiveCompanyId) : null;
+    if (prevCompanyIdRef.current !== undefined && prevCompanyIdRef.current !== normalizedId) {
+      setSelectedBranchId("all");
+    }
+    prevCompanyIdRef.current = normalizedId;
+  }, [effectiveCompanyId]);
+
+  // Automatically fetch branches per scope at Business level when active company/workspace changes
+  useEffect(() => {
+    if (!isBusinessLevel) return;
+    const scopeKey = effectiveCompanyId ? String(effectiveCompanyId) : "__workspace__";
+    const hasScopedBranches = effectiveCompanyId
+      ? scopedBranches.length > 0
+      : (workspaceBranches?.length || 0) > 0;
+    if (hasScopedBranches) return;
+    if (lastFetchedScopeRef.current === scopeKey) return;
     if (
-      fetchedCompanyIdRef.current === String(effectiveCompanyId) &&
-      companyBranches.length > 0
+      getCompanyBranchesStatus === API_STATUS.LOADING ||
+      getWorkspaceBranchesStatus === API_STATUS.LOADING
     ) {
       return;
     }
-    if (fetchedCompanyIdRef.current === String(effectiveCompanyId)) return;
-    fetchedCompanyIdRef.current = String(effectiveCompanyId);
-    getCompanyBranches(effectiveCompanyId).catch(() => {});
-  }, [isBusinessLevel, effectiveCompanyId, companyBranches.length, getCompanyBranches]);
+
+    lastFetchedScopeRef.current = scopeKey;
+    if (effectiveCompanyId) {
+      getCompanyBranches?.(effectiveCompanyId)?.catch(() => {});
+    } else {
+      getWorkspaceBranches?.()?.catch(() => {});
+    }
+  }, [
+    isBusinessLevel,
+    effectiveCompanyId,
+    scopedBranches.length,
+    workspaceBranches?.length,
+    getCompanyBranches,
+    getWorkspaceBranches,
+    getCompanyBranchesStatus,
+    getWorkspaceBranchesStatus,
+  ]);
 
   const branchOptions = useMemo(() => {
     const list = [
       { label: "All Branches", value: "all", branchCode: "ALL" },
-      ...companyBranches.map((b) => ({
+      ...scopedBranches.map((b) => ({
         label: b.name || "Unnamed Branch",
         value: b._id,
         branchCode: b.branchCode || "",
@@ -56,21 +108,21 @@ export const useBranchFilter = (defaultBranchId = "all") => {
       })),
     ];
     return list;
-  }, [companyBranches]);
+  }, [scopedBranches]);
 
-  const selectedBranch = useMemo(() => {
-    if (!selectedBranchId || selectedBranchId === "all") return null;
-    return companyBranches.find((b) => String(b._id) === String(selectedBranchId)) || null;
-  }, [companyBranches, selectedBranchId]);
-
-  // Reset selectedBranchId back to "all" if switching companies left a foreign branch selected
+  // Guard synchronously against stale branch selection before company switch effect runs
   const safeSelectedBranchId = useMemo(() => {
     if (!selectedBranchId || selectedBranchId === "all") return "all";
-    if (companyBranches.length === 0) return selectedBranchId;
-    return companyBranches.some((b) => String(b._id) === String(selectedBranchId))
+    if (scopedBranches.length === 0) return selectedBranchId;
+    return scopedBranches.some((b) => String(b._id) === String(selectedBranchId))
       ? selectedBranchId
       : "all";
-  }, [selectedBranchId, companyBranches]);
+  }, [selectedBranchId, scopedBranches]);
+
+  const selectedBranch = useMemo(() => {
+    if (!safeSelectedBranchId || safeSelectedBranchId === "all") return null;
+    return scopedBranches.find((b) => String(b._id) === String(safeSelectedBranchId)) || null;
+  }, [scopedBranches, safeSelectedBranchId]);
 
   // Query branch ID: only pass to API if at Business level AND a specific branch is selected
   const queryBranchId = useMemo(() => {
@@ -90,7 +142,7 @@ export const useBranchFilter = (defaultBranchId = "all") => {
     setSelectedBranchId: handleBranchChange,
     queryBranchId,
     branchOptions,
-    branches: companyBranches,
+    branches: scopedBranches,
     selectedBranch,
   };
 };

@@ -129,13 +129,13 @@ const COMMAND_META_BY_ID = {
     description: "Manual adjustment & double-entry journal vouchers",
     keywords: ["journal", "voucher", "jv", "adjustment", "accounting"],
   },
-  "business-expenses": {
-    description: "Track store rent, staff salaries, electricity & operating expenses",
-    keywords: ["expense", "expenses", "rent", "salary", "electricity", "bills", "voucher", "ledger"],
-  },
   "store-expenses": {
     description: "Record daily store expenses via cash drawer or bank account",
     keywords: ["expense", "expenses", "petty cash", "rent", "salary", "electricity", "tea", "cleaning"],
+  },
+  "store-salaries": {
+    description: "Pay branch staff salaries, weekly wages or cash advances",
+    keywords: ["salary", "salaries", "payroll", "wages", "advance", "payslip", "staff"],
   },
   "business-financial-periods": {
     description: "Fiscal year & accounting period controls",
@@ -148,6 +148,26 @@ const COMMAND_META_BY_ID = {
   "business-bank-deposit-slips": {
     description: "Bank cash/cheque deposit slips & verification",
     keywords: ["bank deposit", "deposit slip", "cash deposit"],
+  },
+  "business-company-cash": {
+    description: "Company HQ unified cash vault & inward/outward transactions",
+    keywords: ["company cash", "hq cash", "vault", "head office cash", "main cash"],
+  },
+  "business-cash-in-transit": {
+    description: "Monitor pending bank, branch & company cash transfers in transit",
+    keywords: ["cash in transit", "in transit", "pending slips"],
+  },
+  "business-expenses": {
+    description: "Record & pay company or branch operating expenses via Company Cash or Bank",
+    keywords: ["expense", "expenses", "rent", "utility", "company cash expense"],
+  },
+  "business-salaries": {
+    description: "Pay employee salaries & advances via Company Cash, Bank or Split",
+    keywords: ["salary", "salaries", "payroll", "advance", "company cash salary"],
+  },
+  "store-company-cash-transfer-slips": {
+    description: "Send reserve vault cash from this store branch to Company HQ",
+    keywords: ["send to company", "company cash", "branch to company", "ccs"],
   },
   "store-bank-deposit-slips": {
     description: "Submit store cash deposit slips to bank",
@@ -169,9 +189,17 @@ const COMMAND_META_BY_ID = {
     description: "Prescribing doctors directory",
     keywords: ["doctor", "doctors", "rx", "prescription"],
   },
+  "business-employees": {
+    description: "View all company employees across branches or filter by branch",
+    keywords: ["employee", "employees", "staff", "company employees", "branch staff", "hr"],
+  },
   "store-doctors": {
     description: "Prescribing doctors for counter bills",
     keywords: ["doctor", "doctors", "rx", "prescription"],
+  },
+  "store-employees": {
+    description: "View or add employees in your active pharmacy branch",
+    keywords: ["employee", "employees", "staff", "helper", "branch"],
   },
   "store-dashboard": {
     description: "Counter billing launchpad, live shift & branch metrics",

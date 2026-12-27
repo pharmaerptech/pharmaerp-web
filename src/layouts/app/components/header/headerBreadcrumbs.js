@@ -31,7 +31,9 @@ export const getHeaderBreadcrumbs = (pathname = "") => {
     path === "/parties/customers" ||
     path === "/parties/suppliers" ||
     path === "/doctors" ||
+    path === "/employees" ||
     path === "/finance/ledger" ||
+    path === "/finance/salaries" ||
     path === "/finance/reports" ||
     path === "/finance/gst-ledger/gstr-1" ||
     path === "/finance/gst-ledger/gstr-2" ||
@@ -248,6 +250,12 @@ export const getHeaderBreadcrumbs = (pathname = "") => {
       { label: "Doctor Details", to: null },
     ];
   }
+  if (path.startsWith("/employees/")) {
+    return [
+      { label: "Employees", to: "/employees" },
+      { label: "Employee Profile", to: null },
+    ];
+  }
 
   // 8. Branch Treasury detail subroutes
   if (path.startsWith("/finance/treasury/cash-exchanges/")) {
@@ -347,12 +355,6 @@ export const getHeaderBreadcrumbs = (pathname = "") => {
       { label: "Expense Categories", to: null },
     ];
   }
-  if (path === "/finance/expenses/ledger") {
-    return [
-      { label: "Expenses", to: "/finance/expenses" },
-      { label: "Expense Ledger", to: null },
-    ];
-  }
   if (/^\/finance\/expenses\/[^/]+\/edit$/.test(path)) {
     return [
       { label: "Expenses", to: "/finance/expenses" },
@@ -399,6 +401,24 @@ export const getHeaderBreadcrumbs = (pathname = "") => {
     return [
       { label: "Bank Deposit Slips", to: "/finance/treasury/bank-deposit-slips" },
       { label: "Slip Details", to: null },
+    ];
+  }
+  if (path === "/finance/treasury/company-cash") {
+    return [
+      { label: "Finance & Treasury", to: null },
+      { label: "Company Cash", to: null },
+    ];
+  }
+  if (path === "/finance/treasury/company-cash-transfer-slips") {
+    return [
+      { label: "Company Cash", to: "/finance/treasury/company-cash" },
+      { label: "Company Cash Transfers", to: null },
+    ];
+  }
+  if (path.startsWith("/finance/treasury/company-cash-transfer-slips/")) {
+    return [
+      { label: "Company Cash Transfers", to: "/finance/treasury/company-cash-transfer-slips" },
+      { label: "Transfer Slip Details", to: null },
     ];
   }
 

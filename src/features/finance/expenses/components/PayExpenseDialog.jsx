@@ -12,9 +12,13 @@ export const PayExpenseDialog = ({
   expense,
   isBusinessLevel = false,
   onSuccess,
+  onPaySubmit,
+  isSubmittingExternal = false,
+  modalTitle,
 }) => {
   const { paymentSources, isLoadingPaymentSources, loadPaymentSources, payExpense, isMutating } =
     useExpenses();
+  const isBusy = Boolean(isMutating || isSubmittingExternal);
 
   const dueAmount = round2(expense?.dueAmount || 0);
   const [amount, setAmount] = useState(dueAmount ? String(dueAmount) : "");
@@ -59,7 +63,10 @@ export const PayExpenseDialog = ({
       setLocalError("Select a company bank account.");
       return;
     }
-    if (payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER) {
+    if (
+      payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER ||
+      payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.COMPANY_CASH
+    ) {
       const denomSum = (payment.denominations || []).reduce(
         (s, d) => s + Number(d.denomination) * Number(d.quantity),
         0
@@ -73,26 +80,27 @@ export const PayExpenseDialog = ({
     }
 
     try {
-      const updated = await payExpense(expense._id, {
+      const isCashSource =
+        payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER ||
+        payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.COMPANY_CASH;
+      const submitFn = onPaySubmit || payExpense;
+      const updated = await submitFn(expense._id, {
         amount: numericAmt,
         sourceType: payment.sourceType,
         cashPartition:
           payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER
             ? payment.cashPartition
             : null,
-        paymentMode:
-          payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER
-            ? "CASH"
-            : payment.paymentMode,
-        branchId: expense.branchId?._id || expense.branchId || payment.branchId || undefined,
+        paymentMode: isCashSource ? "CASH" : payment.paymentMode,
+        branchId:
+          payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.COMPANY_CASH
+            ? expense.branchId?._id || expense.branchId || undefined
+            : expense.branchId?._id || expense.branchId || payment.branchId || undefined,
         bankAccountId:
           payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.BANK_ACCOUNT
             ? payment.bankAccountId
             : undefined,
-        denominations:
-          payment.sourceType === EXPENSE_PAYMENT_SOURCE_TYPE.CASH_COUNTER
-            ? payment.denominations
-            : [],
+        denominations: isCashSource ? payment.denominations : [],
         referenceNumber: payment.referenceNumber || "",
         chequeNumber: payment.chequeNumber || "",
         chequeDate: payment.chequeDate || null,
@@ -110,7 +118,7 @@ export const PayExpenseDialog = ({
     <UIModal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Pay Expense — ${expense.expenseNumber}`}
+      title={modalTitle || `Pay Expense — ${expense.expenseNumber}`}
       subtitle={`${expense.title} · Due: ${formatCurrency(dueAmount)}`}
       size="3xl"
     >
@@ -163,15 +171,18 @@ export const PayExpenseDialog = ({
           value={payment}
           onChange={setPayment}
           isBusinessLevel={isBusinessLevel}
+          allowDirectRunningCash={
+            expense?.categoryKind === "SALARY" || Boolean(expense?.employeeId)
+          }
         />
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-          <UIButton type="button" variant="outline" onClick={onClose} disabled={isMutating}>
+          <UIButton type="button" variant="outline" onClick={onClose} disabled={isBusy}>
             Cancel
           </UIButton>
           <UIButton
             type="submit"
-            isLoading={isMutating}
+            isLoading={isBusy}
             loadingText="Recording..."
             startIcon={<CreditCard className="size-4" />}
           >

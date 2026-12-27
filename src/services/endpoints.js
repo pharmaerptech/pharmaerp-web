@@ -142,6 +142,24 @@ export const ENDPOINTS = {
     LIST: "/doctors",
     BY_ID: (doctorId) => `/doctors/${doctorId}`,
   },
+
+  EMPLOYEE: {
+    LIST: "/employees",
+    CREATE: "/employees",
+    LINKABLE_USERS: "/employees/linkable-users",
+    BY_ID: (employeeId) => `/employees/${employeeId}`,
+    STATUS: (employeeId) => `/employees/${employeeId}/status`,
+    LEDGER: (employeeId) => `/employees/${employeeId}/ledger`,
+    OUTSTANDING: (employeeId) => `/employees/${employeeId}/outstanding`,
+    RECALCULATE_LEDGER: (employeeId) => `/employees/${employeeId}/ledger/recalculate`,
+  },
+
+  SALARY: {
+    LIST: "/finance/salaries",
+    CREATE: "/finance/salaries",
+    BY_ID: (salaryId) => `/finance/salaries/${salaryId}`,
+    CANCEL: (salaryId) => `/finance/salaries/${salaryId}/cancel`,
+  },
   DOCTORS: {
     CREATE: "/doctors",
     LIST: "/doctors",
@@ -272,6 +290,7 @@ export const ENDPOINTS = {
     GENERAL_LEDGER: "/finance/reports/general-ledger",
     CUSTOMER_LEDGER: "/finance/reports/customer-ledger",
     SUPPLIER_LEDGER: "/finance/reports/supplier-ledger",
+    EMPLOYEE_LEDGER: "/finance/reports/employee-ledger",
     CASH_BOOK: "/finance/reports/cash-book",
     BANK_BOOK: "/finance/reports/bank-book",
     PROFIT_LOSS: "/finance/reports/profit-loss",
@@ -304,7 +323,6 @@ export const ENDPOINTS = {
     PAYMENT_SOURCES: "/finance/expenses/payment-sources",
     CATEGORIES: "/finance/expenses/categories",
     CATEGORY_BY_ID: (categoryId) => `/finance/expenses/categories/${categoryId}`,
-    LEDGER: "/finance/expenses/ledger",
     BY_ID: (expenseId) => `/finance/expenses/${expenseId}`,
     POST: (expenseId) => `/finance/expenses/${expenseId}/post`,
     PAY: (expenseId) => `/finance/expenses/${expenseId}/pay`,
@@ -422,6 +440,25 @@ export const ENDPOINTS = {
     CANCEL: (slipId) => `/finance/treasury/bank-deposit-slips/${slipId}/cancel`,
     WITHDRAW_FROM_SLIP: (slipId) => `/finance/treasury/bank-deposit-slips/${slipId}/withdraw`,
     CASH_IN_TRANSIT: "/finance/treasury/bank-deposit-slips/cash-in-transit",
+  },
+  COMPANY_CASH: {
+    OVERVIEW: "/finance/treasury/company-cash",
+    INITIALIZE: "/finance/treasury/company-cash/initialize",
+    DEPOSIT: "/finance/treasury/company-cash/deposit",
+    WITHDRAW: "/finance/treasury/company-cash/withdraw",
+    TRANSACTIONS: "/finance/treasury/company-cash/transactions",
+    TRANSACTION_BY_ID: (txId) => `/finance/treasury/company-cash/transactions/${txId}`,
+  },
+  COMPANY_CASH_TRANSFER_SLIP: {
+    CREATE: "/finance/treasury/company-cash-transfer-slips",
+    LIST: "/finance/treasury/company-cash-transfer-slips",
+    BY_ID: (slipId) => `/finance/treasury/company-cash-transfer-slips/${slipId}`,
+    CONFIRM_RECEIPT: (slipId) =>
+      `/finance/treasury/company-cash-transfer-slips/${slipId}/confirm-receipt`,
+    REJECT: (slipId) => `/finance/treasury/company-cash-transfer-slips/${slipId}/reject`,
+    CANCEL: (slipId) => `/finance/treasury/company-cash-transfer-slips/${slipId}/cancel`,
+    CASH_IN_TRANSIT: "/finance/treasury/company-cash-transfer-slips/cash-in-transit",
+    PENDING_OUTGOING: "/finance/treasury/company-cash-transfer-slips/pending-outgoing",
   },
 
   MARKETPLACE_STORE: {
@@ -671,6 +708,7 @@ export const ENDPOINTS = {
     GENERAL_LEDGER: "/finance/reports/general-ledger",
     CUSTOMER_LEDGER: "/finance/reports/customer-ledger",
     SUPPLIER_LEDGER: "/finance/reports/supplier-ledger",
+    EMPLOYEE_LEDGER: "/finance/reports/employee-ledger",
     CASH_BOOK: "/finance/reports/cash-book",
     BANK_BOOK: "/finance/reports/bank-book",
     PROFIT_LOSS: "/finance/reports/profit-loss",

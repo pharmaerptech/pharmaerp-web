@@ -1,14 +1,16 @@
 // src/features/finance/treasury/cash-management/branch-cash/pages/BranchCashPage.jsx
 
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { API_STATUS } from "@/constants";
 import {
   UIButton,
   UIAlert,
-  UISkeleton,
+  PermissionGate,
 } from "@/components/ui";
 import { useBranchCash } from "../hooks/useBranchCash";
+import useCompanyCashTransferSlip from "@/features/finance/treasury/company-cash-transfer-slips/hooks/useCompanyCashTransferSlip";
+import CreateCompanyCashTransferSlipDialog from "@/features/finance/treasury/company-cash-transfer-slips/components/CreateCompanyCashTransferSlipDialog";
 import { deriveBranchCashViewState } from "../utils/branchCashViewState";
 import useBranch from "@/features/branch/hooks/useBranch";
 import { useBranchFilter } from "@/hooks";
@@ -74,7 +76,6 @@ export const BranchCashPage = () => {
     isBusinessLevel,
     selectedBranchId,
     setSelectedBranchId,
-    queryBranchId,
     branches,
   } = useBranchFilter();
 
@@ -101,6 +102,9 @@ export const BranchCashPage = () => {
   const [isInitModalOpen, setIsInitModalOpen] = useState(false);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [isCompanySlipCreateOpen, setIsCompanySlipCreateOpen] = useState(false);
+  const { createSlip: createCompanyCashSlip, createStatus: companySlipCreateStatus } =
+    useCompanyCashTransferSlip();
 
   useEffect(() => {
     if (isAllBranches) {
@@ -1083,7 +1087,7 @@ export const BranchCashPage = () => {
             </div>
 
             {/* Action */}
-            <div className="pt-3 border-t border-border/60 mt-3">
+            <div className="pt-3 border-t border-border/60 mt-3 space-y-2">
               <UIButton
                 type="button"
                 variant="outline"
@@ -1094,6 +1098,20 @@ export const BranchCashPage = () => {
               >
                 View Vault Details
               </UIButton>
+              {!isAllBranches && frozenTotal > 0 && !isBusinessLevel && (
+                <PermissionGate permission="company-cash-transfer:create">
+                  <UIButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsCompanySlipCreateOpen(true)}
+                    startIcon={<ArrowUpFromLine className="size-3.5 text-primary" />}
+                    className="w-full rounded-xl text-xs font-bold border-primary/25 text-primary hover:bg-primary-soft cursor-pointer"
+                  >
+                    Send to HQ
+                  </UIButton>
+                </PermissionGate>
+              )}
             </div>
           </div>
 
@@ -1383,16 +1401,28 @@ export const BranchCashPage = () => {
         isOpen={isDepositModalOpen}
         onClose={() => {
           setIsDepositModalOpen(false);
-          if (currentBranch?._id) fetchBranchCash(currentBranch._id);
+          if (effectiveBranchId) fetchBranchCash(effectiveBranchId);
         }}
       />
       <WithdrawModal
         isOpen={isWithdrawModalOpen}
         onClose={() => {
           setIsWithdrawModalOpen(false);
-          if (currentBranch?._id) fetchBranchCash(currentBranch._id);
+          if (effectiveBranchId) fetchBranchCash(effectiveBranchId);
         }}
       />
+      {!isBusinessLevel && (
+        <CreateCompanyCashTransferSlipDialog
+          isOpen={isCompanySlipCreateOpen}
+          onClose={() => setIsCompanySlipCreateOpen(false)}
+          isLoading={companySlipCreateStatus === API_STATUS.LOADING}
+          onSubmit={async (payload) => {
+            const res = await createCompanyCashSlip(payload);
+            if (effectiveBranchId) fetchBranchCash(effectiveBranchId);
+            return res?.data ?? res;
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 export const BranchFilterSelect = ({
   value = "all",
   onChange,
+  companyId = null,
   size = "sm",
   className = "w-full",
   triggerClassName,
@@ -27,23 +28,48 @@ export const BranchFilterSelect = ({
 }) => {
   const { currentLevel } = useNavigationPipeline();
   const { currentCompany, companies = [] } = useCompany();
-  const { branches = [] } = useBranch();
+  const { branches = [], workspaceBranches = [] } = useBranch();
 
   const isBusinessLevel =
     currentLevel === PIPELINE_LEVELS.BUSINESS || currentLevel === "business";
-  const resolvedCompany =
-    currentCompany || (companies?.length === 1 ? companies[0] : null);
-  const effectiveCompanyId = resolvedCompany?._id || null;
+  const resolvedCompany = useMemo(() => {
+    if (companyId && companyId !== "all") {
+      return (
+        (companies || []).find((c) => String(c?._id || c?.id) === String(companyId)) ||
+        (String(currentCompany?._id || currentCompany?.id) === String(companyId)
+          ? currentCompany
+          : null)
+      );
+    }
+    return currentCompany || (companies?.length === 1 ? companies[0] : null);
+  }, [companyId, companies, currentCompany]);
+
+  const effectiveCompanyId =
+    companyId && companyId !== "all"
+      ? String(companyId)
+      : resolvedCompany?._id
+        ? String(resolvedCompany._id)
+        : null;
   const resolvedCompanyName = resolvedCompany?.name || "";
 
-  const companyBranches = useMemo(() => {
-    if (!effectiveCompanyId) return branches || [];
-    return (branches || []).filter((b) => {
-      const bCompanyId =
-        typeof b?.companyId === "object" ? b.companyId?._id : b?.companyId;
-      return !bCompanyId || String(bCompanyId) === String(effectiveCompanyId);
-    });
-  }, [branches, effectiveCompanyId]);
+  const scopedBranches = useMemo(() => {
+    if (!effectiveCompanyId) {
+      return workspaceBranches?.length > 0 ? workspaceBranches : branches || [];
+    }
+    const seen = new Set();
+    const filtered = [];
+    for (const b of [...(branches || []), ...(workspaceBranches || [])]) {
+      const bid = String(b?._id || b?.id || "");
+      if (!bid || seen.has(bid)) continue;
+      const bc =
+        typeof b?.companyId === "object" ? b?.companyId?._id : b?.companyId;
+      if (!bc || String(bc) === effectiveCompanyId) {
+        seen.add(bid);
+        filtered.push(b);
+      }
+    }
+    return filtered;
+  }, [effectiveCompanyId, branches, workspaceBranches]);
 
   const options = useMemo(() => {
     const list = [
@@ -53,7 +79,7 @@ export const BranchFilterSelect = ({
         description: resolvedCompanyName ? `Across ${resolvedCompanyName}` : "All Stores",
         icon: Store,
       },
-      ...companyBranches.map((b) => ({
+      ...scopedBranches.map((b) => ({
         value: b._id,
         label: b.name || "Branch",
         description: b.branchCode ? `[${b.branchCode}]` : (b.address?.city || ""),
@@ -61,7 +87,7 @@ export const BranchFilterSelect = ({
       })),
     ];
     return list;
-  }, [companyBranches, resolvedCompanyName]);
+  }, [scopedBranches, resolvedCompanyName]);
 
   // If user is at Store level, render NOTHING to preserve counter UI
   if (!isBusinessLevel) {

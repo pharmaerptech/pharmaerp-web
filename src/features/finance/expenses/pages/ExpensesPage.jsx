@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { UIConfirmDialog, uiToast } from "@/components/ui";
 import { ROUTES } from "@/constants";
 import { useIsMobile, useCompanyFilter } from "@/hooks";
@@ -8,6 +8,7 @@ import useExpenses from "../hooks/useExpenses";
 import { ExpensesDesktopPage } from "./desktop/ExpensesDesktopPage";
 import { ExpensesMobilePage } from "./mobile/ExpensesMobilePage";
 import {
+  RecordExpenseDialog,
   ExpenseQuickViewDialog,
   PayExpenseDialog,
   CancelExpenseDialog,
@@ -28,6 +29,7 @@ const INITIAL_FILTERS = {
 
 const ExpensesPage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
   const companyFilter = useCompanyFilter();
   const { currentLevel } = useNavigationPipeline();
@@ -53,6 +55,24 @@ const ExpensesPage = () => {
   const [cancelExpenseTarget, setCancelExpenseTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showRecordDialog, setShowRecordDialog] = useState(false);
+
+  const urlRecordFlag =
+    searchParams.get("record") === "1" ||
+    searchParams.get("record") === "true" ||
+    searchParams.get("create") === "1";
+
+  const isRecordOpen = showRecordDialog || urlRecordFlag;
+
+  const handleCloseRecordDialog = useCallback(() => {
+    setShowRecordDialog(false);
+    if (searchParams.has("record") || searchParams.has("create")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("record");
+      next.delete("create");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const buildQuery = useCallback(
     (targetPage = 1, activeFilters = filters) => ({
@@ -145,9 +165,35 @@ const ExpensesPage = () => {
     onOpenFilterModal: () => setShowFilterModal(true),
     onLoadMore: handleLoadMore,
     onRefresh: handleRefresh,
-    onCreate: () => navigate(ROUTES.EXPENSE_CREATE),
+    onCreate: () => setShowRecordDialog(true),
     onCategories: () => navigate(ROUTES.EXPENSE_CATEGORIES),
-    onLedger: () => navigate(ROUTES.EXPENSE_LEDGER),
+    onLedger: () => {
+      if (isBusinessLevel) {
+        navigate(ROUTES.LEDGER_TYPE_GROUPS("EXPENSE"));
+      }
+    },
+    onViewAccountLedger: (exp) => {
+      if (!isBusinessLevel) return;
+      const acc = exp?.expenseAccountId;
+      const accId = acc && typeof acc === "object" ? acc._id : acc;
+      if (!accId) {
+        navigate(ROUTES.LEDGER_TYPE_GROUPS("EXPENSE"));
+        return;
+      }
+      const nature = (typeof acc === "object" && acc.accountNature) || "EXPENSE";
+      const rawGroup = typeof acc === "object" ? acc.accountGroupId : null;
+      const groupId =
+        (rawGroup && typeof rawGroup === "object" ? rawGroup._id : rawGroup) || "all";
+      navigate(ROUTES.LEDGER_ACCOUNT_ENTRIES(nature, groupId, accId), {
+        state: {
+          account:
+            typeof acc === "object"
+              ? acc
+              : { _id: accId, accountName: exp.expenseAccountNameSnapshot },
+          backTo: ROUTES.EXPENSES,
+        },
+      });
+    },
     onQuickView: handleQuickView,
     onOpenDetails: (exp) => navigate(ROUTES.EXPENSE_DETAILS(exp._id)),
     onEdit: (exp) => navigate(ROUTES.EXPENSE_EDIT(exp._id)),
@@ -163,6 +209,13 @@ const ExpensesPage = () => {
       ) : (
         <ExpensesDesktopPage {...sharedProps} />
       )}
+
+      <RecordExpenseDialog
+        isOpen={isRecordOpen}
+        onClose={handleCloseRecordDialog}
+        initialCategories={categories}
+        onSuccess={handleRefresh}
+      />
 
       <ExpenseQuickViewDialog
         isOpen={Boolean(quickViewExpense)}

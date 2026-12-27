@@ -144,8 +144,13 @@ export const ViewShiftDialog = ({ isOpen, onClose, shift }) => {
   const advanceCreditUpiBreakdown = summary?.advanceCreditUpiBreakdown || shift?.advanceCreditUpiBreakdown || [];
 
   const expectedClosingCash = Number(
-    summary?.expectedClosingCashAmount ||
-      (openingFloat + cashSales + advanceCashTotal + creditCashTotal + totalDeposits - totalWithdrawals)
+    summary?.expectedClosingCashAmount ??
+      (openingFloat +
+        cashSales +
+        advanceCashTotal +
+        creditCashTotal +
+        totalDeposits -
+        totalWithdrawals)
   );
   const actualClosingCash = Number(summary?.actualClosingCashAmount || 0);
   const difference = isClosed ? actualClosingCash - expectedClosingCash : 0;
@@ -577,8 +582,8 @@ export const ViewShiftDialog = ({ isOpen, onClose, shift }) => {
                   </div>
                 </div>
 
-                {/* Advance & Sales Return Summary Highlights */}
-                <div className={`grid grid-cols-1 ${returnBills > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3`}>
+                {/* Advance, Sales Return & Incoming Cash Slip Highlights */}
+                <div className={`grid grid-cols-1 ${returnBills > 0 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"} gap-3`}>
                   {/* Total Advance Received in Shift */}
                   <div className="bg-surface rounded-xl border border-warning/30 p-3.5 shadow-xs flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -2118,7 +2123,7 @@ export const ViewShiftDialog = ({ isOpen, onClose, shift }) => {
                       </thead>
                       <tbody className="divide-y divide-border/40">
                         {filteredFundMovements.map((item, index) => {
-                          const isDep = item.type === "Deposit";
+                          const isDep = item.type === "Deposit" || item.type === "Cash Slip In";
                           const creatorInitials = getInitials(item.createdBy);
 
                           return (

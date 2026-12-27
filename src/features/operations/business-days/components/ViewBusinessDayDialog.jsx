@@ -202,7 +202,10 @@ export const ViewBusinessDayDialog = ({
   const rawShifts = bd.shifts || [];
   const shiftSummaries = bd.shiftSummaries || [];
   const shifts = rawShifts.map((shift, idx) => {
-    const sSummary = shiftSummaries.find((s) => s.shiftId === shift._id) || {};
+    const sSummary =
+      shiftSummaries.find(
+        (s) => String(s.shiftId || s._id) === String(shift._id),
+      ) || {};
     const cashier =
       shift.openedBy?.fullName ||
       shift.openedBy?.name ||
@@ -250,6 +253,11 @@ export const ViewBusinessDayDialog = ({
   const totalCash = Number(bd.totalCashNet) || 0;
   const totalDeposits = Number(bd.totalDeposits) || totalShiftDeposits || 0;
   const totalWithdrawals = Number(bd.totalWithdrawals) || totalShiftWithdrawals || 0;
+
+  const cashExpenseTotal = Number(bd.cashExpenseTotal || 0);
+  const cashPurchaseTotal = Number(bd.cashPurchaseTotal || 0);
+  const otherCashInTotal = Number(bd.otherCashInTotal || 0);
+  const otherCashOutTotal = Number(bd.otherCashOutTotal || 0);
 
   const upiSettlementStatus = bd.upiSettlementStatus || "PENDING";
   const isUpiSettled = upiSettlementStatus === "SETTLED" || (Array.isArray(bd.upiBankBreakdown) && bd.upiBankBreakdown.length > 0);
@@ -323,7 +331,14 @@ export const ViewBusinessDayDialog = ({
 
   const expectedClosingCash =
     Number(bd.expectedClosingCashAmount) ||
-    (Number(bd.openingFloatAmount || totalShiftFloat) + totalCash + totalDeposits - totalWithdrawals);
+    (Number(bd.openingFloatAmount || totalShiftFloat) +
+      totalCash +
+      totalDeposits -
+      totalWithdrawals +
+      otherCashInTotal -
+      otherCashOutTotal -
+      cashExpenseTotal -
+      cashPurchaseTotal);
   const actualClosingCash = Number(bd.actualClosingCashAmount) || 0;
   const cashDifference = isClosed ? actualClosingCash - expectedClosingCash : totalDeposits - totalWithdrawals;
 
@@ -1277,7 +1292,7 @@ export const ViewBusinessDayDialog = ({
                         <span>Shift Summary</span>
                       </div>
 
-                      <div className="grid grid-cols-5 gap-1 text-center">
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center">
                         <div className="bg-surface-alt/40 border border-border/50 rounded-lg p-1.5">
                           <div className="size-5 rounded-full bg-primary-soft text-primary mx-auto flex items-center justify-center mb-1">
                             <Banknote className="size-3" />
